@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMI Office Lunch Room - 24/7 Portal</title>
+    
+    <!-- Tailwind CSS Play CDN (Optimized v3 for high reliability and customization) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Pro Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: Inter for general UI and JetBrains Mono for system feeds -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet font-sans">
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #F8FAFC;
+        }
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Hidden Webkit scrollbar for sleek elements */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 selection:bg-blue-100 selection:text-blue-900 min-h-screen flex flex-col justify-between">
+
+    <!-- FAST TIMEOUT LOADER OVERLAY -->
+    <div id="loading-spinner" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex flex-col items-center justify-center transition-opacity duration-300">
+        <div class="bg-white px-8 py-8 rounded-[36.5px] border border-slate-100 shadow-2xl flex flex-col items-center max-w-sm w-11/12 mx-auto text-center animate-in fade-in zoom-in duration-300">
+            <div class="relative w-14 h-14 mb-4">
+                <div class="absolute inset-0 rounded-full border-4 border-blue-500/20"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-blue-600 border-t-transparent animate-spin"></div>
+            </div>
+            <h3 class="font-extrabold text-slate-900 text-lg uppercase tracking-tight">Syncing Database</h3>
+            <p class="text-xs text-slate-500 font-bold mt-1 max-w-[200px]">Connecting to central food registry system...</p>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD WRAPPER CONTAINER -->
+    <div class="flex-1 flex flex-col">
+        
+        <!-- HEADER ELEMENT BRANDING -->
+        <header class="bg-white border-b border-slate-100 sticky top-0 z-40 px-6 py-4 shadow-sm">
+            <div class="max-w-7xl mx-auto w-full flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 bg-blue-600 rounded-2xl flex items-center justify-center text-white font-black shadow-lg shadow-blue-500/20">
+                        <i class="fa-solid fa-utensils"></i>
+                    </div>
+                    <div>
+                        <h1 id="app-branded-title" class="text-xl font-black tracking-tight text-slate-950 uppercase leading-none">CMI Lunch Room</h1>
+                        <p id="app-branded-subtitle" class="text-[9px] font-black uppercase text-slate-400 tracking-widest mt-1">24/7 Self-Service Lunch Hub</p>
+                    </div>
+                </div>
+
+                <!-- RIGHT HEADER CONTROLS AND CLOCK STATS -->
+                <div class="flex items-center gap-3.5 w-full sm:w-auto justify-end">
+                    <div class="bg-emerald-50 px-3.5 py-1.5 rounded-xl border border-emerald-100 flex items-center gap-2 text-xs font-semibold text-emerald-800">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 block animate-pulse"></span>
+                        <span id="timing-status-label" class="uppercase tracking-wider font-extrabold text-[10px]">24/7 Ordering Open</span>
+                    </div>
+
+                    <div class="bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-100 flex items-center gap-2 text-xs font-bold font-mono text-slate-600">
+                        <i class="fa-regular fa-clock text-blue-600"></i>
+                        <span id="current-clock-lbl">12:00 PM</span>
+                    </div>
+
+                    <!-- VIEW SWITCHER (ONLY SHOWN IF NOT STRICT SELF SERVICE MODE PARAMETER ATTACHED) -->
+                    <div id="view-mode-toggle-pill" class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-extrabold tracking-wide uppercase transition-all shadow-inner">
+                        <button onclick="switchView('admin')" id="switch-btn-admin" class="px-3.5 py-1.5 rounded-lg transition-all text-slate-500 hover:text-slate-8 *">
+                            Admin
+                        </button>
+                        <button onclick="switchView('self-service')" id="switch-btn-client" class="px-3.5 py-1.5 rounded-lg transition-all text-slate-500 hover:text-slate-8 *">
+                            Client
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- NO CONNECTION / SANDBOX NOTIFICATION FALLBACK BANNER -->
+        <div id="sandbox-fallback-banner" class="hidden transition-all duration-300">
+            <div class="max-w-7xl mx-auto px-6 mt-6">
+                <div class="p-4 bg-amber-50 border border-amber-200 rounded-3xl flex items-start gap-3.5 shadow-sm shadow-amber-500/5">
+                    <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 font-black text-xs font-mono">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-extrabold text-xs text-amber-950 uppercase tracking-widest">Localized Fallback Activated</h4>
+                        <p class="text-[10.5px] text-amber-700 font-bold leading-normal mt-0.5">Connected in offline sandbox-recovery state. Inventory changes will stay persisted locally in your browser cache.</p>
+                    </div>
+                    <button onclick="document.getElementById('sandbox-fallback-banner').remove()" class="text-amber-800 hover:bg-amber-100/50 px-2 py-1 bg-amber-100/30 rounded-lg text-[9px] font-black uppercase tracking-wider">Dismiss</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. STAFF / EMPLOYEE SELF SERVICE MAIN VIEW -->
+        <div id="employee-view" class="hidden flex-1 max-w-7xl mx-auto w-full px-6 py-8 flex flex-col lg:flex-row gap-8">
+            
+            <!-- Products Showcase column -->
+            <div class="flex-1 space-y-6">
+                <!-- Search bar and details bar -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-3xl border border-slate-100 shadow-xs">
+                    <div class="relative w-full sm:max-w-md">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="self-search" placeholder="Search daily lunch mains, sides, platters..." class="w-full pl-11 pr-5 py-3 bg-slate-50 border border-slate-100 rounded-2xl font-semibold outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 focus:bg-white placeholder-slate-400 transition-all text-sm" oninput="renderSelfServiceList(this.value)">
+                    </div>
+                    
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="filterCategory('*')" class="flex-1 sm:flex-none px-4 py-2 bg-blue-600 font-semibold text-white text-xs rounded-xl shadow-md transition-all uppercase tracking-wider" id="cat-btn-*">All Items</button>
+                        <button onclick="filterCategory('Desi')" class="flex-1 sm:flex-none px-4 py-2 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-600 text-xs rounded-xl border border-slate-100 transition-all uppercase tracking-wider" id="cat-btn-Desi">Desi</button>
+                        <button onclick="filterCategory('Fast Food')" class="flex-1 sm:flex-none px-4 py-2 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-600 text-xs rounded-xl border border-slate-100 transition-all uppercase tracking-wider" id="cat-btn-FastFood">Fast Food</button>
+                    </div>
+                </div>
+
+                <!-- Grid view -->
+                <div id="self-products-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <!-- Cards will be populated here dynamically -->
+                </div>
+            </div>
+
+            <!-- Shopping Basket checkout drawer -->
+            <div class="w-full lg:w-96 bg-white border border-slate-100 rounded-[40px] p-6 shadow-xl shadow-slate-100/40 relative flex flex-col max-h-[750px] lg:sticky lg:top-28">
+                <div class="flex justify-between items-center pb-4 border-b border-slate-50">
+                    <div>
+                        <h3 class="text-lg font-black tracking-tight uppercase flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-blue-600"></i> Meal Basket</h3>
+                        <p class="text-[9px] uppercase font-black tracking-widest text-slate-400 mt-1">Review selection products</p>
+                    </div>
+                    <button onclick="clearBasket()" class="p-1 px-2.5 bg-red-50 hover:bg-red-100 text-red-650 rounded-xl text-[10px] font-black uppercase tracking-wider">Empty</button>
+                </div>
+
+                <!-- Selected items listing -->
+                <div id="cart-rows-container" class="flex-1 overflow-y-auto pr-1 my-4 space-y-3.5 min-h-[220px]">
+                    <!-- Cart row elements generated dynamic -->
+                </div>
+
+                <!-- Checkout submission form info -->
+                <form id="checkout-form" onsubmit="submitLunchOrder(event)" class="border-t border-slate-50 pt-4 space-y-4">
+                    <div class="p-4 bg-blue-50/45 rounded-3xl border border-blue-100/50 space-y-3 shadow-inner">
+                        <span class="text-[8.5px] uppercase font-black text-blue-800 tracking-widest block"><i class="fa-solid fa-fingerprint"></i> Staff Credentials</span>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="text-[8px] uppercase tracking-widest font-black text-slate-400 block mb-1 px-1">Full Name</label>
+                                <input type="text" id="client-name-input" required placeholder="e.g. Sanaullah Khan" class="w-full px-4.5 py-2.5 bg-white border border-slate-100 rounded-xl font-bold text-xs text-slate-850 outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 transition-all shadow-sm">
+                            </div>
+                            <div>
+                                <label class="text-[8px] uppercase tracking-widest font-black text-slate-400 block mb-1 px-1 font-mono">Employee ID</label>
+                                <input type="text" id="client-id-input" required placeholder="e.g. EMP-2024-001" class="w-full px-4.5 py-2.5 bg-white border border-slate-100 rounded-xl font-bold text-xs text-slate-850 outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 transition-all shadow-sm" style="text-transform: uppercase;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Receipt calculations -->
+                    <div class="space-y-2 px-1">
+                        <div class="flex justify-between items-center text-xs font-bold text-slate-400">
+                            <span>SUBTOTAL:</span>
+                            <span id="receipt-subtotal-lbl">Rs. 0</span>
+                        </div>
+                        <div class="flex justify-between items-end border-t border-dashed border-slate-100 pt-2.5">
+                            <span class="text-[10px] font-black text-slate-800 uppercase tracking-wider">TOTAL AMOUNT:</span>
+                            <span id="receipt-total-lbl" class="font-bold text-slate-950 text-2xl font-mono">Rs. 0</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="checkout-submit-btn" disabled class="w-full py-4.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:hover:bg-blue-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-500/10 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i> Place Lunch Order
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. CENTRAL CONTROL ADMIN VIEW -->
+        <div id="admin-view" class="hidden flex-1 max-w-7xl mx-auto w-full px-6 py-8 space-y-8">
+            
+            <!-- Statistical widgets boxes -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Box 1 -->
+                <div class="bg-white rounded-3xl p-6 border border-slate-100 flex items-center gap-4 shadow-xs">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 text-xl font-bold">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-black text-slate-400 tracking-wider">Gross Orders Value</p>
+                        <h3 id="stat-sales-lbl" class="font-mono text-xl font-black text-slate-900 mt-1">Rs. 0</h3>
+                    </div>
+                </div>
+                <!-- Box 2 -->
+                <div class="bg-white rounded-3xl p-6 border border-slate-100 flex items-center gap-4 shadow-xs">
+                    <div class="w-12 h-12 rounded-2xl bg-pink-50 flex items-center justify-center text-pink-600 text-xl font-bold">
+                        <i class="fa-regular fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-black text-slate-400 tracking-wider">Total Orders Logged</p>
+                        <h3 id="stat-orders-lbl" class="font-mono text-xl font-black text-slate-900 mt-1">0</h3>
+                    </div>
+                </div>
+                <!-- Box 3 -->
+                <div class="bg-white rounded-3xl p-6 border border-slate-100 flex items-center gap-4 shadow-xs">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 text-xl font-bold">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div>
+                        <p class="text-[9px] uppercase font-black text-slate-400 tracking-wider">Authorized Employees</p>
+                        <h3 id="stat-employees-lbl" class="font-mono text-xl font-black text-slate-900 mt-1">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Split design sections -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Large section on left (Products and Bulk inventory loaders) -->
+                <div class="lg:col-span-2 space-y-8">
+                    
+                    <!-- Products inventory layout -->
+                    <div class="bg-white rounded-[32px] border border-slate-100 p-6 shadow-sm space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h3 class="text-lg font-black tracking-tight uppercase">Menu Catalog Matrix</h3>
+                                <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest">Active food items loaded from cloud</p>
+                            </div>
+                            
+                            <!-- Bulk loader buttons -->
+                            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                                <label class="flex-1 sm:flex-none bg-blue-50 hover:bg-blue-100/80 text-blue-700 font-extrabold px-4 py-2.5 rounded-xl border border-blue-200 text-xs text-center cursor-pointer transition-all flex items-center justify-center gap-1.5 uppercase tracking-wider">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i> Bulk CSV Upload
+                                    <input type="file" id="bulk-upload-csv" accept=".csv" class="hidden" onchange="runBulkCSVUpload(event)">
+                                </label>
+                                <button onclick="runBulkCSVDownload()" class="flex-1 sm:flex-none bg-slate-50 hover:bg-slate-100 text-slate-700 font-extrabold px-4 py-2.5 rounded-xl border border-slate-200 text-xs transition-all flex items-center justify-center gap-1.5 uppercase tracking-wider">
+                                    <i class="fa-solid fa-download"></i> Bulk Download
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Template download tool link -->
+                        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
+                            <span>Need to update menus inside spreadsheet software first?</span>
+                            <a href="#" onclick="downloadCSVTemplate(event)" class="text-blue-600 hover:underline"><i class="fa-solid fa-file-csv"></i> Download CSV Template</a>
+                        </div>
+
+                        <!-- Manual add formulation form -->
+                        <form id="add-product-form" onsubmit="submitNewProductForm(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4.5 bg-slate-50/75 border border-slate-100 rounded-3xl">
+                            <div class="sm:col-span-2">
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">Product Item Title</label>
+                                <input type="text" id="add-prod-name" required placeholder="e.g. Mutton Karahi Platter" class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400">
+                            </div>
+                            <div>
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">Pricing (Rs.)</label>
+                                <input type="number" id="add-prod-price" required placeholder="350" class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400">
+                            </div>
+                            <!-- Category selections -->
+                            <div class="flex items-end">
+                                <button type="submit" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-wider text-[10px] rounded-xl flex items-center justify-center gap-1 shadow-md cursor-pointer"><i class="fa-solid fa-plus"></i> Save Item</button>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">Category Type</label>
+                                <select id="add-prod-category" class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5">
+                                    <option value="Desi">Desi Cuisine</option>
+                                    <option value="Fast Food">Fast Food</option>
+                                    <option value="Salads">Salads & Veggies</option>
+                                    <option value="Beverages">Cold Drinks & Shakes</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">Custom Unsplash Image URL (Optional)</label>
+                                <input type="url" id="add-prod-image" placeholder="https://images.unsplash.com/photo-..." class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400">
+                            </div>
+                        </form>
+
+                        <!-- Products data table list -->
+                        <div class="overflow-x-auto w-full">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-400 border-b border-slate-100 uppercase tracking-wider text-[9px] font-black">
+                                        <th class="p-4">Visual asset</th>
+                                        <th class="p-4">Dish name</th>
+                                        <th class="p-4">Category</th>
+                                        <th class="p-4 text-right">Cost price</th>
+                                        <th class="p-4 text-center">Operation</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-products-table-body" class="divide-y divide-slate-50 text-slate-700">
+                                    <!-- Dynamic elements filled -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Employees Allowance manager registry -->
+                    <div class="bg-white rounded-[32px] border border-slate-100 p-6 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-lg font-black tracking-tight uppercase">Employee Quota Ledger</h3>
+                            <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest font-mono">Linked tracking card codes</p>
+                        </div>
+
+                        <!-- Add employee fast Form -->
+                        <form id="add-employee-form" onsubmit="submitNewEmployeeForm(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 bg-slate-50 border border-slate-100 rounded-3xl">
+                            <div>
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">FullName</label>
+                                <input type="text" id="add-emp-name" required placeholder="Fatima Noor" class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5">
+                            </div>
+                            <div>
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">ID Code Code</label>
+                                <input type="text" id="add-emp-id" required placeholder="EMP-2024-002" class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5" style="text-transform: uppercase;">
+                            </div>
+                            <div>
+                                <label class="text-[8px] uppercase font-black text-slate-400 block mb-1.5 px-1">Balance credit (Rs.)</label>
+                                <input type="number" id="add-emp-balance" required placeholder="2000" min="0" class="w-full px-3.5 py-2.5 bg-white border border-slate-150 rounded-xl font-semibold text-xs outline-none focus:ring-4 focus:ring-blue-500/5">
+                            </div>
+                            <div class="flex items-end">
+                                <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-wider text-[10px] rounded-xl flex items-center justify-center gap-1 shadow-md cursor-pointer"><i class="fa-solid fa-user-plus"></i> Add Staff</button>
+                            </div>
+                        </form>
+
+                        <!-- Employee grid listing files -->
+                        <div id="admin-employees-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[300px] overflow-y-auto pr-1">
+                            <!-- Dynamic objects filled -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right configuration sections (Copy menu URL setup, active logs records) -->
+                <div class="space-y-8">
+                    
+                    <!-- Smart configurations automatic staff portal setup -->
+                    <div class="bg-white rounded-[32px] border border-slate-100 p-6 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-sm font-black tracking-tight uppercase flex items-center gap-1.5 text-blue-600"><i class="fa-solid fa-link"></i> Staff Portal Link</h3>
+                            <p class="text-[9px] uppercase font-black text-slate-400 tracking-widest mt-1 text-slate-450">Deploy ordering view autonomously</p>
+                        </div>
+                        
+                        <p class="text-[10.5px] text-slate-400 font-bold leading-normal">
+                            Share this active parameters address with staff members. They will open direct to booking basket view, bypassing setup panels, bypass auth constraints.
+                        </p>
+
+                        <div class="space-y-3">
+                            <input type="text" id="generated-portal-url" readonly value="" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl font-mono text-[9.5px] text-blue-600 outline-none select-all font-bold">
+                            
+                            <button onclick="copyGeneratedPortalURL()" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest text-[10px] rounded-xl shadow-lg shadow-blue-500/10 transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i> Copy staff Link
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Logged booking list logs historical records -->
+                    <div class="bg-white rounded-[32px] border border-slate-100 p-6 shadow-sm space-y-5">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="text-sm font-black tracking-tight uppercase">Recent Booking Queue</h3>
+                                <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest font-mono">Live feeds from checkout</p>
+                            </div>
+                            <button onclick="cleanBookingQueueLogs(event)" class="text-red-500 text-[10px] font-black uppercase hover:bg-red-50 p-1 rounded-md px-2">Wipe log</button>
+                        </div>
+
+                        <!-- Log entries container -->
+                        <div id="booking-queue-logs-container" class="space-y-4 max-h-[350px] overflow-y-auto pr-1">
+                            <!-- Populated dynamic orders -->
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- PERSISTED BRANDING FOOTER -->
+    <footer class="bg-white border-t border-slate-100 py-5 text-center text-slate-400 text-[9px] font-black uppercase tracking-widest shadow-inner">
+        - CMI Dinner & Lunch Office Management Suite -
+    </footer>
+
+    <!-- SDK INJECTIONS IN MODULE FOR SAFETY TERMINATOR -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+        import { 
+            initializeFirestore, 
+            collection, 
+            getDocs, 
+            addDoc,
+            deleteDoc,
+            doc
+        } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+        // ========================================================
+        // LIVE INTEGRATED FIREBASE APP CREDS (AUTODETECTED IN ENVIRONMENT)
+        // ========================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzlQuqqnBdZ6WP5Ggabqn14UiQtNKdAlw",
+            authDomain: "cmi-dinner.firebaseapp.com",
+            projectId: "cmi-dinner",
+            storageBucket: "cmi-dinner.firebasestorage.app",
+            messagingSenderId: "50034805358",
+            appId: "1:50034805358:web:55d2d57e74d349dcc1b47f"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        
+        // Force long-polling mode immediately for hosting / reverse proxy connection stability
+        const db = initializeFirestore(app, {
+            experimentalForceLongPolling: true
+        }, "ai-studio-8f005d3c-5a01-4ad6-adeb-80419d5a15b5");
+
+        // --- GLOBAL ARRAYS & CACHE STATES ---
+        const DEMO_PRODUCTS = [
+            { id: "backup-1", name: "Standard Chicken Biryani", price: 250, category: "Desi", image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=600" },
+            { id: "backup-2", name: "Club Sandwich with Fries", price: 200, category: "Fast Food", image: "https://images.unsplash.com/photo-1532469060546-4eb37b460481?q=80&w=600" }
+        ];
+
+        const DEMO_EMPLOYEES = [
+            { id: "EMP-2024-001", name: "Sanaullah Khan", balance: 2000 },
+            { id: "EMP-2024-002", name: "Fatima Noor", balance: 1450 },
+            { id: "EMP-2024-003", name: "Ali Ahmed", balance: 800 }
+        ];
+
+        let products = [];
+        let employees = [];
+        let orders = [];
+        let cart = [];
+        let viewMode = "admin"; // default mode
+        let currentFilterCategory = "*";
+
+        // --- TIMEOUT FORCE FALLBACK SYSTEM (1.5 seconds) ---
+        const connectionTimer = setTimeout(() => {
+            console.warn("Central connection timing fail-safe triggered.");
+            document.getElementById('sandbox-fallback-banner').classList.remove('hidden');
+            
+            // Render from cache / fallback arrays instantly
+            loadLocalStorageCacheFallback();
+            hideSpinnerOverlay();
+        }, 1500);
+
+        // Run routing check on start
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const strictSelfService = (params.get('view') === 'self-service');
+            
+            if (strictSelfService) {
+                viewMode = "self-service";
+                document.getElementById('view-mode-toggle-pill').classList.add('hidden');
+            } else {
+                viewMode = "admin";
+            }
+            
+            // Build dynamic text clock timer
+            updateLiveClockDisplay();
+            setInterval(updateLiveClockDisplay, 25000);
+
+            // Populate system share URL addresses
+            const calculationAddress = `${window.location.origin}${window.location.pathname}?view=self-service`;
+            document.getElementById('generated-portal-url').value = calculationAddress;
+
+            // Load Firebase contents
+            pullSyncCentralDatabase();
+        });
+
+        // Live clock generator
+        function updateLiveClockDisplay() {
+            const date = new Date();
+            let hours = date.getHours();
+            let minutes = date.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // the hour '0' should be '12'
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            document.getElementById('current-clock-lbl').innerText = `${hours}:${minutes} ${ampm}`;
+        }
+
+        // Read LocalStorage data on start
+        function loadLocalStorageCacheFallback() {
+            try {
+                const storedProds = JSON.parse(localStorage.getItem('cmi_products'));
+                products = (storedProds && storedProds.length > 0) ? storedProds : [...DEMO_PRODUCTS];
+            } catch (e) {
+                products = [...DEMO_PRODUCTS];
+            }
+
+            try {
+                const storedEmps = JSON.parse(localStorage.getItem('cmi_employees'));
+                employees = (storedEmps && storedEmps.length > 0) ? storedEmps : [...DEMO_EMPLOYEES];
+            } catch (e) {
+                employees = [...DEMO_EMPLOYEES];
+            }
+
+            try {
+                orders = JSON.parse(localStorage.getItem('cmi_orders')) || [];
+            } catch (e) {
+                orders = [];
+            }
+
+            refreshUI();
+        }
+
+        // Fetch central firestore databases files
+        async function pullSyncCentralDatabase() {
+            try {
+                const snapProducts = await getDocs(collection(db, "products"));
+                const tempProducts = [];
+                snapProducts.forEach((docSnap) => {
+                    tempProducts.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                if (tempProducts.length > 0) {
+                    products = tempProducts;
+                    localStorage.setItem('cmi_products', JSON.stringify(products));
+                } else if (products.length === 0) {
+                    products = [...DEMO_PRODUCTS];
+                }
+
+                // Retrieve employees list
+                const snapEmployees = await getDocs(collection(db, "employees"));
+                const tempEmployees = [];
+                snapEmployees.forEach((docSnap) => {
+                    tempEmployees.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                if (tempEmployees.length > 0) {
+                    employees = tempEmployees;
+                    localStorage.setItem('cmi_employees', JSON.stringify(employees));
+                } else if (employees.length === 0) {
+                    employees = [...DEMO_EMPLOYEES];
+                }
+
+                // Retrieve orders history
+                const snapOrders = await getDocs(collection(db, "orders"));
+                const tempOrders = [];
+                snapOrders.forEach((docSnap) => {
+                    tempOrders.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Sort by date desc
+                tempOrders.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+                if (tempOrders.length > 0) {
+                    orders = tempOrders;
+                    localStorage.setItem('cmi_orders', JSON.stringify(orders));
+                }
+
+                // If Firestore fetched loaded successfully, dismiss timing alert block and update state
+                clearTimeout(connectionTimer);
+                refreshUI();
+                hideSpinnerOverlay();
+            } catch (error) {
+                console.warn("Firestore connection blocked by network or missing database, activating automatic bypass with local backup.", error);
+                loadLocalStorageCacheFallback();
+                hideSpinnerOverlay();
+            }
+        }
+
+        function hideSpinnerOverlay() {
+            const spinner = document.getElementById('loading-spinner');
+            if (spinner) {
+                spinner.style.opacity = '0';
+                setTimeout(() => spinner.remove(), 300);
+            }
+        }
+
+        // Refreshes the display view layers based on active state parameters
+        function refreshUI() {
+            // Adjust body view
+            if (viewMode === "self-service") {
+                document.getElementById('employee-view').classList.remove('hidden');
+                document.getElementById('admin-view').classList.add('hidden');
+                
+                // Style Active buttons
+                document.getElementById('switch-btn-client').className = "px-3.5 py-1.5 rounded-lg bg-white text-blue-600 shadow-xs scale-100 font-extrabold";
+                document.getElementById('switch-btn-admin').className = "px-3.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 font-semibold";
+            } else {
+                document.getElementById('admin-view').classList.remove('hidden');
+                document.getElementById('employee-view').classList.add('hidden');
+
+                document.getElementById('switch-btn-admin').className = "px-3.5 py-1.5 rounded-lg bg-white text-blue-600 shadow-xs scale-100 font-extrabold";
+                document.getElementById('switch-btn-client').className = "px-3.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 font-semibold";
+            }
+
+            // Rendering subcomponents
+            renderSelfServiceList();
+            renderAdminProductsTable();
+            renderAdminEmployeesGrid();
+            renderRecentOrdersQueue();
+            updateStatisticsWidgetData();
+            updateBasketCartUI();
+        }
+
+        // --- SUB VIEWS RENDERERS ---
+
+        // Render Self Service Cards list grid
+        window.renderSelfServiceList = function(searchText = "") {
+            const container = document.getElementById('self-products-grid');
+            if (!container) return;
+
+            container.innerHTML = "";
+            let data = [...products];
+
+            // Category Filter
+            if (currentFilterCategory !== "*") {
+                data = data.filter(p => p.category === currentFilterCategory);
+            }
+
+            // Search filter keyword
+            if (searchText.trim()) {
+                const keyword = searchText.toLowerCase();
+                data = data.filter(p => p.name.toLowerCase().includes(keyword) || (p.category || "").toLowerCase().includes(keyword));
+            }
+
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-20 text-center animate-in fade-in duration-300">
+                        <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 mx-auto text-xl mb-4">
+                            <i class="fa-solid fa-basket-shopping"></i>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-sm uppercase tracking-tight">No lunch dishes found</h4>
+                        <p class="text-xs text-slate-400 font-bold mt-1 max-w-xs mx-auto">Try checking your manual filters or verify options list in admin catalog.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            data.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl border border-slate-100 p-4 shrink-0 shadow-xs hover:shadow-lg hover:border-slate-200/60 transition-all duration-300 flex flex-col justify-between group h-full";
+                
+                const imgSource = p.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600";
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="aspect-video w-full rounded-2xl bg-slate-50 overflow-hidden relative mb-4">
+                            <img src="${imgSource}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" referrerPolicy="no-referrer" />
+                            <span class="absolute top-3.5 right-3.5 px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-blue-700 bg-white/95 border border-blue-50 scroll-py-8 select-none backdrop-blur-xs shadow-xs rounded-lg">${p.category || 'Lunch'}</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 mt-1 truncate leading-tight">${p.name}</h4>
+                    </div>
+                    <div class="flex justify-between items-center mt-5 border-t border-slate-50 pt-3">
+                        <div class="flex flex-col">
+                            <span class="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none">Price item</span>
+                            <span class="font-bold text-slate-950 font-mono text-base mt-1">Rs. ${p.price}</span>
+                        </div>
+                        <button onclick="window.addMenuProductToBasket('${p.id}')" class="w-10 h-10 bg-blue-50 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-500/25 text-blue-600 rounded-2xl flex items-center justify-center font-black text-xl transition-all active:scale-90 cursor-pointer">
+                            +
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        };
+
+        // Render Admin Table Data rows
+        function renderAdminProductsTable() {
+            const tBody = document.getElementById('admin-products-table-body');
+            if (!tBody) return;
+
+            tBody.innerHTML = "";
+            if (products.length === 0) {
+                tBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-slate-400 font-bold leading-normal">
+                            Inventory dashboard empty. Use raw CSV tool or add item cards manually.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            products.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition-all";
+                
+                const imgSource = p.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100";
+                
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden shrink-0">
+                            <img src="${imgSource}" class="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        </div>
+                    </td>
+                    <td class="p-4 font-bold text-slate-900 text-xs">${p.name}</td>
+                    <td class="p-4"><span class="text-[9px] px-2.5 py-0.5 rounded-lg bg-slate-100 uppercase tracking-wider text-slate-600 font-black">${p.category || 'General'}</span></td>
+                    <td class="p-4 font-mono font-black text-blue-600 text-xs text-right">Rs. ${p.price}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="window.deleteCatalogProductItem('${p.id}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 hover:text-red-700 text-red-650 font-bold rounded-lg transition-transform text-[10px] uppercase">Wipe</button>
+                    </td>
+                `;
+                tBody.appendChild(tr);
+            });
+        }
+
+        // Render Admin Employees Ledger grid
+        function renderAdminEmployeesGrid() {
+            const container = document.getElementById('admin-employees-grid');
+            if (!container) return;
+
+            container.innerHTML = "";
+            if (employees.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-8 text-center text-slate-400 font-semibold text-xs leading-relaxed border-2 border-dashed border-slate-100 bg-slate-50 rounded-2xl">
+                        No employees registered yet. System automatically spawns them on first order.
+                    </div>
+                `;
+                return;
+            }
+
+            employees.forEach(emp => {
+                const card = document.createElement('div');
+                card.className = "p-4 bg-slate-50/50 border border-slate-100 rounded-2xl flex justify-between items-center hover:border-slate-200 hover:bg-slate-50 transition-all";
+                card.innerHTML = `
+                    <div>
+                        <h4 class="font-bold text-xs text-slate-900 leading-tight">${emp.name}</h4>
+                        <span class="font-mono text-[9px] text-slate-400 font-black tracking-widest block mt-0.5">${emp.id}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <span class="text-[8px] uppercase font-black text-slate-400 block leading-none">Quota Balance</span>
+                            <span class="font-mono font-black text-emerald-600 text-xs inline-block mt-1">Rs. ${emp.balance}</span>
+                        </div>
+                        <button onclick="window.removeEmployeeFromSystem('${emp.id}')" class="text-slate-350 hover:text-red-500 hover:bg-red-50/50 p-1 rounded-lg w-6 h-6 flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Render Recent Orders History Queue
+        function renderRecentOrdersQueue() {
+            const container = document.getElementById('booking-queue-logs-container');
+            if (!container) return;
+
+            container.innerHTML = "";
+            if (orders.length === 0) {
+                container.innerHTML = `
+                    <div class="py-12 text-center text-slate-350 text-xs font-semibold leading-relaxed border border-dashed border-slate-100 rounded-3xl bg-slate-55/20">
+                        Queue index records clean.<br/>All previous distributions complete.
+                    </div>
+                `;
+                return;
+            }
+
+            orders.forEach(ord => {
+                const card = document.createElement('div');
+                card.className = "p-4 bg-slate-50/50 border border-slate-100 rounded-2xl space-y-3 shadow-inner hover:border-slate-150 transition-all";
+                
+                const itemRows = ord.items.map(it => `
+                    <p class="text-[10px] text-slate-500 font-medium leading-none flex justify-between">
+                        <span>${it.name}</span>
+                        <span class="font-black text-slate-450 font-mono">x${it.quantity}</span>
+                    </p>
+                `).join("");
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="font-mono text-[9px] text-slate-400 font-black block">${ord.id}</span>
+                            <h5 class="font-black text-xs text-slate-850 leading-tight mt-0.5">${ord.employeeName}</h5>
+                        </div>
+                        <span class="font-mono font-black text-blue-600 text-xs bg-white border border-slate-100 px-2 py-0.5 rounded-lg">Rs. ${ord.total}</span>
+                    </div>
+                    <div class="space-y-1.5 pl-3 border-l-2 border-slate-200 mt-1.5">
+                        ${itemRows}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Calculates statistic numbers
+        function updateStatisticsWidgetData() {
+            const totalSales = orders.reduce((sum, ord) => sum + ord.total, 0);
+            document.getElementById('stat-sales-lbl').innerText = `Rs. ${totalSales}`;
+            document.getElementById('stat-orders-lbl').innerText = orders.length;
+            document.getElementById('stat-employees-lbl').innerText = employees.length;
+        }
+
+        // Updates dynamic Client Cart list
+        function updateBasketCartUI() {
+            const container = document.getElementById('cart-rows-container');
+            if (!container) return;
+
+            container.innerHTML = "";
+            const submitBtn = document.getElementById('checkout-submit-btn');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="py-14 text-center text-slate-350 text-xs font-bold leading-relaxed border-2 border-dashed border-slate-100 rounded-[30px] bg-slate-50/40 flex flex-col items-center justify-center">
+                        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-base mb-2"><i class="fa-solid fa-burger"></i></div>
+                        Your basket is empty.<br/>Add daily lunch dishes to build.
+                    </div>
+                `;
+                submitBtn.disabled = true;
+                document.getElementById('receipt-subtotal-lbl').innerText = "Rs. 0";
+                document.getElementById('receipt-total-lbl').innerText = "Rs. 0";
+                return;
+            }
+
+            submitBtn.disabled = false;
+            let subtotal = 0;
+
+            cart.forEach(item => {
+                subtotal += (item.price * item.quantity);
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-2xl hover:border-slate-150 transition-all";
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1 pr-3.5">
+                        <h5 class="font-bold text-xs leading-none text-slate-850 truncate">${item.name}</h5>
+                        <span class="text-[10px] font-black text-blue-600 block mt-1.5 font-mono">Rs. ${item.price} each</span>
+                    </div>
+                    <div class="flex items-center gap-2 bg-white border border-slate-100 px-2.5 py-1 rounded-xl shadow-xs">
+                        <button type="button" onclick="window.updateQuantityDelta('${item.id}', -1)" class="text-slate-400 hover:text-slate-800 font-black text-xs px-1 hover:bg-slate-50 rounded select-none">-</button>
+                        <span class="text-xs font-black font-mono w-4 text-center text-slate-905">${item.quantity}</span>
+                        <button type="button" onclick="window.updateQuantityDelta('${item.id}', 1)" class="text-slate-400 hover:text-slate-800 font-black text-xs px-1 hover:bg-slate-50 rounded select-none">+</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            document.getElementById('receipt-subtotal-lbl').innerText = `Rs. ${subtotal}`;
+            document.getElementById('receipt-total-lbl').innerText = `Rs. ${subtotal}`;
+        }
+
+        // --- CORE USER ACTIONS ---
+
+        // Switch modes and views
+        window.switchView = function(viewKey) {
+            viewMode = viewKey;
+            
+            // Adjust address bar parameters cleanly
+            if (viewKey === "self-service") {
+                window.history.replaceState({}, '', '?view=self-service');
+            } else {
+                window.history.replaceState({}, '', window.location.pathname);
+            }
+
+            refreshUI();
+        };
+
+        // Category clicks filters
+        window.filterCategory = function(catName) {
+            currentFilterCategory = catName;
+            
+            // Toggle highlight styling active design
+            const allBtns = ['*', 'Desi', 'Fast Food'];
+            allBtns.forEach(c => {
+                const cleanId = c.replace(/\s+/g, '');
+                const btn = document.getElementById(`cat-btn-${cleanId}`);
+                if (!btn) return;
+                if (c === catName) {
+                    btn.className = "flex-1 sm:flex-none px-4 py-2 bg-blue-600 font-semibold text-white text-xs rounded-xl shadow-md transition-all uppercase tracking-wider";
+                } else {
+                    btn.className = "flex-1 sm:flex-none px-4 py-2 bg-slate-50 hover:bg-slate-100 font-semibold text-slate-600 text-xs rounded-xl border border-slate-100 transition-all uppercase tracking-wider";
+                }
+            });
+
+            renderSelfServiceList();
+        };
+
+        // Basket cart operations
+        window.addMenuProductToBasket = function(itemId) {
+            const indexItem = products.find(p => p.id === itemId);
+            if (!indexItem) return;
+
+            const existing = cart.find(c => c.id === itemId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({ ...indexItem, quantity: 1 });
+            }
+            updateBasketCartUI();
+        };
+
+        window.updateQuantityDelta = function(itemId, amount) {
+            const target = cart.find(c => c.id === itemId);
+            if (!target) return;
+
+            target.quantity += amount;
+            if (target.quantity <= 0) {
+                cart = cart.filter(c => c.id !== itemId);
+            }
+            updateBasketCartUI();
+        };
+
+        window.clearBasket = function() {
+            cart = [];
+            updateBasketCartUI();
+        };
+
+        // Checkout lunch action
+        window.submitLunchOrder = async function(e) {
+            e.preventDefault();
+            if (cart.length === 0) return;
+
+            const name = document.getElementById('client-name-input').value.trim();
+            const idCode = document.getElementById('client-id-input').value.trim().toUpperCase();
+
+            if (!name || !idCode) {
+                alert("Please add credentials before proceeding checkout.");
+                return;
+            }
+
+            const totalSum = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            // Fetch current card index matches
+            const matchingEmp = employees.find(emp => emp.id === idCode);
+            if (matchingEmp) {
+                if (matchingEmp.balance < totalSum) {
+                    alert(`Insufficient allowance resources!\nCredit limit: Rs. ${matchingEmp.balance}\nBill requirements: Rs. ${totalSum}`);
+                    return;
+                }
+                matchingEmp.balance -= totalSum;
+            } else {
+                // Instantly register anonymous card holder with default starter limits
+                const basicAll = 2000 - totalSum;
+                if (basicAll < 0) {
+                    alert("Not enough budget starter credit!");
+                    return;
+                }
+                const newEmp = {
+                    id: idCode,
+                    name: name,
+                    balance: basicAll
+                };
+                employees.push(newEmp);
+            }
+            localStorage.setItem('cmi_employees', JSON.stringify(employees));
+
+            // Setup new index order tracker documentation
+            const orderId = "ORD-" + Math.random().toString(36).substr(2, 6).toUpperCase();
+            const newOrder = {
+                id: orderId,
+                date: new Date().toISOString(),
+                employeeName: name,
+                employeeId: idCode,
+                items: [...cart],
+                total: totalSum
+            };
+
+            // Write order record to collection locally
+            orders.unshift(newOrder);
+            localStorage.setItem('cmi_orders', JSON.stringify(orders));
+
+            // Firebase Async Push execution in background
+            try {
+                await addDoc(collection(db, "orders"), newOrder);
+            } catch(refErr) {
+                console.warn("Firestore collection sync bypass, logged locally.", refErr);
+            }
+
+            // Smooth clean parameters
+            alert(`✅ Request Received!\nYour office lunch order (${orderId}) has been successfully submitted to queue logs.`);
+            cart = [];
+            document.getElementById('client-name-input').value = "";
+            document.getElementById('client-id-input').value = "";
+            
+            refreshUI();
+        };
+
+        // Admin new product manual insertions
+        window.submitNewProductForm = async function(e) {
+            e.preventDefault();
+            const pName = document.getElementById('add-prod-name').value.trim();
+            const pPrice = parseFloat(document.getElementById('add-prod-price').value);
+            const pCat = document.getElementById('add-prod-category').value;
+            const pImg = document.getElementById('add-prod-image').value.trim();
+
+            if (!pName || isNaN(pPrice)) return;
+
+            const nProduct = {
+                name: pName,
+                price: pPrice,
+                category: pCat,
+                image: pImg || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600"
+            };
+
+            // Push directly to cloud database if online, else save locally
+            try {
+                const docRef = await addDoc(collection(db, "products"), nProduct);
+                nProduct.id = docRef.id;
+            } catch (firestoreErr) {
+                console.warn("Local sandbox persistence fallback:", firestoreErr);
+                nProduct.id = "p-" + Math.random().toString(36).substr(2, 6);
+            }
+
+            products.push(nProduct);
+            localStorage.setItem('cmi_products', JSON.stringify(products));
+
+            // Clean inputs
+            document.getElementById('add-prod-name').value = "";
+            document.getElementById('add-prod-price').value = "";
+            document.getElementById('add-prod-image').value = "";
+
+            refreshUI();
+            alert("✅ Menu Product successfully linked!");
+        };
+
+        // Admin Catalog element delete
+        window.deleteCatalogProductItem = async function(productId) {
+            if (!confirm("Are you sure you want to retire this product from catalog?")) return;
+            
+            products = products.filter(p => p.id !== productId);
+            localStorage.setItem('cmi_products', JSON.stringify(products));
+
+            // Cloud delete bypass attempt
+            try {
+                await deleteDoc(doc(db, "products", productId));
+            } catch(e) {}
+
+            refreshUI();
+        };
+
+        // Admin manual employee inserts
+        window.submitNewEmployeeForm = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('add-emp-name').value.trim();
+            const idCode = document.getElementById('add-emp-id').value.trim().toUpperCase();
+            const balanceVal = parseFloat(document.getElementById('add-emp-balance').value) || 2000;
+
+            if (!name || !idCode) return;
+
+            if (employees.find(emp => emp.id === idCode)) {
+                alert("This Employee ID Card code already exists inside registry!");
+                return;
+            }
+
+            const nEmp = {
+                id: idCode,
+                name: name,
+                balance: balanceVal
+            };
+
+            employees.push(nEmp);
+            localStorage.setItem('cmi_employees', JSON.stringify(employees));
+
+            // Firebase background sync setup
+            try {
+                await addDoc(collection(db, "employees"), nEmp);
+            } catch(err) {}
+
+            document.getElementById('add-emp-name').value = "";
+            document.getElementById('add-emp-id').value = "";
+            document.getElementById('add-emp-balance').value = "2000";
+
+            refreshUI();
+            alert("✅ Staff Member attached to balance ledger!");
+        };
+
+        // Admin manual employee wipe out
+        window.removeEmployeeFromSystem = function(idCode) {
+            if (!confirm(`Are you sure you want to retract allowance card code: ${idCode}?`)) return;
+            employees = employees.filter(emp => emp.id !== idCode);
+            localStorage.setItem('cmi_employees', JSON.stringify(employees));
+            refreshUI();
+        };
+
+        // Clean local caches
+        window.cleanBookingQueueLogs = function(e) {
+            e.preventDefault();
+            if (!confirm("Clear overall logs tracker? This cannot be undone.")) return;
+            orders = [];
+            localStorage.setItem('cmi_orders', JSON.stringify(orders));
+            refreshUI();
+        };
+
+        window.copyGeneratedPortalURL = function() {
+            const textbox = document.getElementById('generated-portal-url');
+            textbox.select();
+            textbox.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(textbox.value).then(() => {
+                alert(`📋 Staff Portal Link Copied to Clipboard:\n${textbox.value}`);
+            });
+        };
+
+        // --- BULK CSV PROCESSING UTILITY FEATURES ---
+
+        window.downloadCSVTemplate = function(e) {
+            e.preventDefault();
+            const headings = ["Item Name", "Price", "Category"];
+            const rows = [
+                ["Special Mutton Biryani", "450", "Desi"],
+                ["Club Supreme Sandwich", "200", "Fast Food"],
+                ["Caesar Salad Bowl", "280", "Salads"],
+                ["Oreo Nutella Shake", "180", "Beverages"]
+            ];
+            const content = headings.join(",") + "\n" + rows.map(r => r.join(",")).join("\n");
+            triggerFileDownload("Lunch_Menu_Sample_Template.csv", content);
+        };
+
+        window.runBulkCSVDownload = function() {
+            if (products.length === 0) {
+                alert("Catalog database is currently empty to export.");
+                return;
+            }
+            const headings = ["Item Name", "Price", "Category"];
+            const rows = products.map(p => [`"${p.name}"`, p.price, `"${p.category || 'Lunch'}"`]);
+            const content = headings.join(",") + "\n" + rows.map(r => r.join(",")).join("\n");
+            
+            const dateStr = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(`Lunch_Menu_Catalog_${dateStr}.csv`, content);
+        };
+
+        function triggerFileDownload(fileName, rawStringData) {
+            const blob = new Blob([rawStringData], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", fileName);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.runBulkCSVUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const text = e.target.result;
+                const lines = text.split(/\r?\n/);
+                
+                if (lines.length <= 1) {
+                    alert("Invalid CSV structure format.");
+                    return;
+                }
+
+                let addedCounter = 0;
+                for (let i = 1; i < lines.length; i++) {
+                    const rowText = lines[i].trim();
+                    if (!rowText) continue;
+
+                    // Simple CSV line parser splitting by comma safely
+                    const columns = rowText.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                    if (columns.length >= 2) {
+                        const name = columns[0].replace(/["']/g, "").trim();
+                        const price = parseFloat(columns[1]);
+                        const category = columns[2] ? columns[2].replace(/["']/g, "").trim() : "Lunch";
+
+                        if (name && !isNaN(price)) {
+                            const newProduct = {
+                                name: name,
+                                price: price,
+                                category: category,
+                                image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600"
+                            };
+
+                            // Background cloud sync
+                            try {
+                                const docRef = await addDoc(collection(db, "products"), newProduct);
+                                newProduct.id = docRef.id;
+                            } catch(err) {
+                                newProduct.id = "p-csv-" + Math.random().toString(36).substr(2, 5);
+                            }
+
+                            products.push(newProduct);
+                            addedCounter++;
+                        }
+                    }
+                }
+
+                localStorage.setItem('cmi_products', JSON.stringify(products));
+                refreshUI();
+                alert(`🎉 Bulk Upload Complete!\nSuccessfully processed and linked ${addedCounter} item rows into inventory.`);
+            };
+            reader.readAsText(file);
+        };
+
+    </script>
+</body>
+</html>

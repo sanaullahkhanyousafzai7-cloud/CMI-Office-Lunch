@@ -1,0 +1,6 @@
+{
+  "name": "CMI Office Lunch",
+  "description": "Complete office lunch management system for CMI with menu management, POS, and order history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

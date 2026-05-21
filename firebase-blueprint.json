@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Lunch Product",
+      "description": "Item available in the lunch menu",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "image": { "type": "string" }
+      },
+      "required": ["id", "name", "price", "category"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Lunch order placed by an employee",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "employeeName": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "userId": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Preparing", "Ready", "Delivered", "Cancelled"] }
+      },
+      "required": ["id", "date", "employeeName", "employeeId", "userId", "items", "total"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee with wallet balance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "balance": { "type": "number" }
+      },
+      "required": ["id", "name", "balance"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Application user with role",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user"] }
+      },
+      "required": ["userId", "email", "role"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global application settings",
+      "type": "object",
+      "properties": {
+        "officeName": { "type": "string" },
+        "branch": { "type": "string" },
+        "timing": { "type": "string" },
+        "currency": { "type": "string" },
+        "logo": { "type": "string" }
+      },
+      "required": ["officeName", "currency"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of food items available for order"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "History of all placed orders"
+    },
+    "/employees/{employeeId}": {
+      "schema": "Employee",
+      "description": "Collection of employees and their balances"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and roles"
+    },
+    "/settings/config": {
+      "schema": "Settings",
+      "description": "Single document containing app configuration"
+    }
+  }
+}

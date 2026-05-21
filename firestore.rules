@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && 
+             (request.auth.token.email == 'sanaullahkhanyousafzai7@gmail.com' ||
+              (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isUser(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'sanaullahkhanyousafzai7@gmail.com';
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Helpers ---
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'email', 'role']) &&
+             data.userId == request.auth.uid &&
+             (data.role == 'user' || (data.role == 'admin' && isSuperAdmin()));
+    }
+
+    function isValidLunchItem(data) {
+      return data.keys().hasAll(['id', 'name', 'price', 'category']) &&
+             data.keys().size() >= 4 &&
+             data.id is string && data.id.size() > 0 &&
+             data.name is string && data.name.size() > 0 &&
+             data.price is number && data.price >= 0 &&
+             data.category is string &&
+             (data.get('image', '') is string);
+    }
+    
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'date', 'employeeName', 'employeeId', 'userId', 'items', 'total']) &&
+             data.id is string &&
+             data.date is string &&
+             data.employeeName is string &&
+             data.employeeId is string &&
+             data.userId is string &&
+             data.items is list && data.items.size() > 0 &&
+             data.total is number && data.total >= 0 &&
+             (!data.keys().contains('status') || (data.status is string && (data.status == 'Pending' || data.status == 'Preparing' || data.status == 'Ready' || data.status == 'Delivered' || data.status == 'Cancelled')));
+    }
+    
+    function isValidSettings(data) {
+      return data.keys().hasAll(['officeName', 'currency']) &&
+             data.officeName is string &&
+             data.currency is string;
+    }
+
+    // --- Deny Everything ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Collections ---
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (isUser(userId) || isAdmin());
+      // Allow users to create their own profile. Admin role only for super admin.
+      allow create: if isSignedIn() && isUser(userId) && isValidUser(incoming());
+      // Admins can upgrade/downgrade roles
+      allow update: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() && isValidId(productId) && isValidLunchItem(incoming());
+      allow update: if isAdmin() && isValidLunchItem(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow get: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidOrder(incoming()) && isAdmin() &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+                    (incoming().status == 'Pending' || incoming().status == 'Preparing' || incoming().status == 'Ready' || incoming().status == 'Delivered' || incoming().status == 'Cancelled');
+      allow delete: if isAdmin();
+    }
+
+    match /employees/{employeeId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || isSignedIn(); // Allow auto-creation on first order
+      allow update: if isAdmin() || isSignedIn(); // Allow balance deduction
+      allow delete: if isAdmin();
+    }
+
+    match /settings/config {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isValidSettings(incoming());
+    }
+  }
+}
